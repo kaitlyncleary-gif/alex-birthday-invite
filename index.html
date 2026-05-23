@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Alex's Birthday Challenge</title>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;700;800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --y: #FFE500;
+      --c: #00E5B0;
+      --m: #8B0000;
+      --bg: #07001a;
+      --card: #0f0028;
+      --border: rgba(0,229,176,0.18);
+      --red: #ff3355;
+      --pur: #9944ff;
+      --text: #ddd6ff;
+      --dim: #6860a0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 15% 20%, rgba(153,68,255,0.13) 0%, transparent 45%),
+        radial-gradient(ellipse at 88% 12%, rgba(0,229,176,0.10) 0%, transparent 40%),
+        radial-gradient(ellipse at 78% 88%, rgba(255,51,85,0.08) 0%, transparent 40%),
+        radial-gradient(ellipse at 20% 82%, rgba(255,229,0,0.07) 0%, transparent 38%);
+      pointer-events: none;
+      z-index: 0;
+      animation: bgPulse 10s ease-in-out infinite alternate;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(rgba(0,229,176,0.055) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    @keyframes bgPulse {
+      from { opacity: 0.65; }
+      to   { opacity: 1; }
+    }
+
+    #app { position: relative; z-index: 1; max-width: 540px; margin: 0 auto; padding: 20px 18px 60px; }
+
+    /* Typography */
+    .tx  { font-family: 'Exo 2', sans-serif; font-weight: 900; font-size: 3rem; line-height: 1; letter-spacing: -1px; color: var(--y); }
+    .tlg { font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: 1.7rem; letter-spacing: -0.5px; }
+    .lbl { font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 0.72rem; letter-spacing: 2.5px; text-transform: uppercase; color: var(--dim); }
+
+    /* Progress bar */
+    .prog { display: flex; gap: 6px; margin-bottom: 22px; }
+    .pd { flex: 1; height: 3px; border-radius: 2px; background: var(--border); transition: background .4s; }
+    .pd.done { background: var(--c); }
+    .pd.now  { background: var(--y); }
+
+    /* Cards */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px 18px; margin-bottom: 14px; }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; justify-content: center; font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: 1rem; letter-spacing: .5px; border: none; border-radius: 12px; padding: 14px 28px; cursor: pointer; user-select: none; transition: transform .1s, filter .1s; }
+    .btn:active { transform: scale(.96); }
+    .bp  { background: var(--y); color: #07001a; }
+    .bs  { background: transparent; color: var(--c); border: 2px solid var(--c); }
+    .bd  { background: var(--m); color: #fff; }
+    .bsm { padding: 10px 18px; font-size: .88rem; }
+
+    /* Feedback */
+    .fb { font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: .95rem; text-align: center; min-height: 24px; margin: 10px 0; }
+    .fb.ok  { color: var(--c); }
+    .fb.bad { color: var(--red); }
+
+    /* ── GRID RUSH ── */
+    .rgrid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+    .rcell { aspect-ratio: 1; border-radius: 12px; background: rgba(255,255,255,.04); border: 1.5px solid rgba(255,255,255,.07); cursor: pointer; touch-action: manipulation; transition: background .12s, box-shadow .12s, border-color .12s; }
+    .rcell.on  { background: var(--y); border-color: var(--y); box-shadow: 0 0 22px var(--y), 0 0 44px rgba(255,229,0,.25); }
+    .rcell.hit { background: var(--c); border-color: var(--c); box-shadow: 0 0 18px var(--c); }
+
+    /* ── WORD DECODER ── */
+    .arow { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 14px 0 10px; }
+    .aslot { min-width: 38px; height: 48px; border-bottom: 2px solid var(--c); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: 1.35rem; color: var(--y); }
+    .tiles { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; margin: 8px 0 14px; }
+    .tile { min-width: 42px; height: 48px; padding: 0 5px; background: rgba(0,229,176,.1); border: 1.5px solid var(--c); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: 1.25rem; color: var(--c); cursor: pointer; user-select: none; transition: background .12s; }
+    .tile:active { background: rgba(0,229,176,.28); }
+    .tile.used { opacity: .14; pointer-events: none; }
+    .ckey { display: grid; grid-template-columns: repeat(13,1fr); gap: 2px; background: rgba(0,0,0,.3); border-radius: 8px; padding: 10px 6px; margin-bottom: 12px; }
+    .ck { text-align: center; font-size: .6rem; color: var(--dim); line-height: 1.6; }
+    .ck b { display: block; color: var(--c); font-size: .65rem; }
+    .coded { font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: 1.6rem; color: var(--y); text-align: center; letter-spacing: 3px; margin: 14px 0; }
+    .cin { width: 100%; background: rgba(0,229,176,.07); border: 2px solid var(--c); border-radius: 10px; padding: 13px 14px; font-family: 'Exo 2', sans-serif; font-weight: 700; font-size: 1.3rem; color: var(--y); text-align: center; letter-spacing: 4px; text-transform: uppercase; outline: none; }
+    .cin::placeholder { color: rgba(0,229,176,.25); font-size: .9rem; letter-spacing: 1px; }
+
+    /* ── SAFE CRACKER ── */
+    .cguess { display: flex; gap: 8px; justify-content: center; margin-bottom: 14px; }
+    .gslot { width: 58px; height: 64px; border-radius: 10px; border: 2px solid var(--c); display: flex; align-items: center; justify-content: center; font-family: 'Exo 2', sans-serif; font-weight: 900; font-size: 2rem; color: var(--y); background: rgba(0,229,176,.07); }
+    .hrow { display: flex; gap: 6px; justify-content: center; margin-bottom: 8px; }
+    .hdig { width: 50px; height: 56px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: 'Exo 2', sans-serif; font-weight: 900; font-size: 1.5rem; transition: background .3s; }
+    .hdig.g  { background: #1a7a40; color: #55ffaa; }
+    .hdig.o  { background: #7a4a00; color: #ffcc44; }
+    .hdig.mi { background: rgba(255,255,255,.05); color: var(--dim); }
+    .npad { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; margin: 14px 0 12px; }
+    .nb { height: 52px; background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,255,255,.1); border-radius: 10px; font-family: 'Exo 2', sans-serif; font-weight: 800; font-size: 1.2rem; color: #fff; cursor: pointer; transition: background .1s; }
+    .nb:active { background: rgba(0,229,176,.22); }
+
+    /* ── TRIVIA ── */
+    .topts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .topt { background: rgba(255,255,255,.04); border: 1.5px solid var(--border); border-radius: 12px; padding: 15px 10px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: .93rem; color: var(--text); text-align: center; transition: background .12s, border-color .12s; }
+    .topt:active { background: rgba(0,229,176,.14); border-color: var(--c); }
+    .topt.ok  { background: rgba(34,170,85,.22); border-color: #22aa55; color: #55ffaa; }
+    .topt.bad { background: rgba(255,51,85,.18); border-color: var(--red); color: #ff8899; }
+
+    /* ── MAZE ── */
+    .mrow { display: flex; gap: 3px; justify-content: center; margin-bottom: 3px; }
+    .mc { border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: .9rem; font-weight: 700; }
+    .mc.w  { background: #380010; border: 1px solid #580018; }
+    .mc.p  { background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.05); }
+    .mc.v  { background: rgba(0,229,176,.06); border: 1px solid rgba(0,229,176,.1); }
+    .mc.pl { background: var(--y); border: 1px solid var(--y); color: #07001a; font-size: 1rem; }
+    .mc.e  { background: rgba(0,229,176,.18); border: 1.5px solid var(--c); color: var(--c); }
+    .dpad { display: grid; grid-template-areas: ". u ." "l d r"; grid-template-columns: 58px 58px 58px; grid-template-rows: 58px 58px; gap: 8px; justify-content: center; margin-top: 16px; }
+    .db { width: 58px; height: 58px; background: rgba(0,229,176,.1); border: 1.5px solid rgba(0,229,176,.28); border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.3rem; color: var(--c); font-weight: 900; transition: background .1s; }
+    .db:active { background: rgba(0,229,176,.3); }
+
+    /* ── INVITE ── */
+    .icard { background: linear-gradient(155deg,#0e003a,#001a42,#0e003a); border: 2px solid var(--y); border-radius: 20px; padding: 30px 22px; text-align: center; position: relative; overflow: hidden; }
+    .icard::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% -5%, rgba(255,229,0,.09) 0%, transparent 55%); pointer-events: none; }
+    .irow { display: flex; align-items: flex-start; gap: 14px; background: rgba(255,255,255,.05); border-radius: 12px; padding: 14px 16px; margin: 10px 0; text-align: left; }
+    .ilbl { font-size: .7rem; letter-spacing: 2px; text-transform: uppercase; color: var(--y); font-weight: 700; }
+    .ival { font-size: 1.05rem; font-weight: 700; margin-top: 3px; }
+    .ival small { color: var(--dim); font-size: .82rem; font-weight: 400; }
+
+    #cv { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+  </style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="app"></div>
+<script>
+const S = { done: 0 };
+const $ = id => document.getElementById(id);
+const app = () => $('app');
+
+// ── HELPERS ──────────────────────────────
+function prog(active) {
+  return '<div class="prog">' +
+    [1,2,3,4,5].map(i => `<div class="pd ${i<active?'done':i===active?'now':''}"></div>`).join('') +
+  '</div>';
+}
+function fb(id, msg, type) { const e=$(id); if(e){e.textContent=msg;e.className='fb '+(type||'');} }
+
+// ── GAME DATA ────────────────────────────
+const WORDS = [
+  { t:'s', word:'HIJINX',   hint:'6 letters · rhymes with sphinx' },
+  { t:'s', word:'BALLPIT',  hint:'7 letters · a room you can dive into' },
+  { t:'s', word:'BIRTHDAY', hint:'8 letters · only comes around once a year' },
+  { t:'c', word:'CIPHER',   coded:[3,9,16,8,5,18],  hint:'6 letters · you\'re looking at one right now' },
+  { t:'c', word:'TROPHY',   coded:[20,18,15,16,8,25], hint:'6 letters · what you earn for winning' },
+];
+WORDS.forEach(w => {
+  if (w.t==='s') {
+    const a = w.word.split('');
+    do { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} }
+    while (a.join('')===w.word);
+    w.sc = a;
+  }
+});
+
+const TRIVIA = [
+  { q:'How many challenge rooms does Hijinx Hotel have?',         opts:['5','10','15','20'],                      ans:1 },
+  { q:'What is the submarine-themed room at Hijinx Hotel called?',opts:['Torpedo Bay','Battleship','Deep Sea','Sub Hunt'], ans:1 },
+  { q:'How old is Alex turning at this party?',                   opts:['9','10','12','11'],                      ans:3 },
+  { q:'What time does the party start?',                          opts:['10:00am','10:30am','11:00am','12:00pm'], ans:1 },
+  { q:'In which Brisbane suburb is Hijinx Hotel?',                opts:['Southbank','City','Chermside','Valley'], ans:2 },
+];
+
+// 9×9 maze: 0=path 1=wall 2=start 3=end
+const MAZE = [
+  [2,0,0,0,1,0,0,0,0],
+  [1,1,1,0,1,0,1,1,0],
+  [0,0,1,0,0,0,1,0,0],
+  [0,1,1,1,1,0,1,0,1],
+  [0,1,0,0,0,0,1,0,0],
+  [0,1,0,1,1,1,1,0,0],
+  [0,0,0,0,1,0,0,0,0],
+  [1,1,1,0,1,0,1,1,1],
+  [0,0,0,0,0,0,0,0,3],
+];
+
+// Safe codes from Alex's birthday 22/07/2015
+const CODES = [
+  { code:[2,2],     c1:'What day of the month was Alex born?',   c2:'Enter it as a 2-digit number.' },
+  { code:[2,7,0],   c1:'His birthday falls on 22 / 07.',         c2:'Three digits are hiding in that date — find the right order.' },
+  { code:[2,0,1,5], c1:'Alex turns 11 this year (2026).',        c2:'Work backwards — what year was he born? That\'s your 4-digit code.' },
+];
+
+// ── INTRO ────────────────────────────────
+function showIntro() {
+  app().innerHTML = `
+    <div style="padding:28px 0 18px;">
+      <p class="lbl" style="margin-bottom:10px;">Welcome to</p>
+      <div class="tx" style="margin-bottom:6px;">HIJINX<br>HOTEL</div>
+      <p class="lbl" style="color:var(--c);letter-spacing:3px;">Birthday Challenge</p>
+    </div>
+    <div class="card" style="margin:20px 0;box-shadow:0 0 40px rgba(0,229,176,.06);">
+      <p style="font-family:'Exo 2',sans-serif;font-weight:700;color:var(--y);font-size:1.1rem;margin-bottom:10px;">Alex's 11th Birthday Party</p>
+      <p style="color:var(--dim);line-height:1.75;font-size:.94rem;">The invitation is <strong style="color:var(--text)">locked</strong> inside the hotel vault.<br>Beat <strong style="color:var(--c)">5 challenges</strong> to unlock all the party details.</p>
+    </div>
+    <div style="text-align:center;">
+      <button class="btn bp" onclick="go(1)" style="font-size:1.1rem;padding:16px 52px;letter-spacing:1px;">CHECK IN</button>
+    </div>`;
+}
+
+// ── GAME 1: GRID RUSH ────────────────────
+let rush = {};
+
+function startRush() {
+  rush = { hits:0, needed:6, active:-1, gen:0 };
+  drawRush();
+  setTimeout(nextCell, 600);
+}
+
+function drawRush() {
+  const grid = Array.from({length:16}, (_,i) =>
+    `<div class="rcell" id="rc${i}" onclick="tapCell(${i})"></div>`
+  ).join('');
+  app().innerHTML = `
+    ${prog(1)}
+    <div style="margin-bottom:14px;">
+      <p class="lbl" style="margin-bottom:5px;">Challenge 1 — Hotel Rush</p>
+      <p class="tlg">Tap the glowing cell!</p>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <span class="lbl">Hits</span>
+      <span style="font-family:'Exo 2',sans-serif;font-weight:900;color:var(--y);font-size:1.5rem;" id="hitCt">0 / 6</span>
+    </div>
+    <div class="rgrid">${grid}</div>
+    <div id="rushFB" class="fb" style="margin-top:14px;"></div>`;
+}
+
+function nextCell() {
+  if (rush.hits >= rush.needed) return;
+  const g = rush.gen;
+  document.querySelectorAll('.rcell').forEach(e => e.className = 'rcell');
+  let next;
+  do { next = Math.floor(Math.random() * 16); } while (next === rush.active);
+  rush.active = next;
+  const el = $(`rc${next}`);
+  if (el) el.classList.add('on');
+  const delay = Math.max(900, 1500 - rush.hits * 100);
+  setTimeout(() => { if (rush.gen === g) nextCell(); }, delay);
+}
+
+function tapCell(i) {
+  if (i !== rush.active) return;
+  rush.gen++;
+  const el = $(`rc${i}`);
+  if (el) { el.className = 'rcell hit'; }
+  rush.hits++;
+  const hc = $('hitCt');
+  if (hc) hc.textContent = `${rush.hits} / ${rush.needed}`;
+  if (rush.hits >= rush.needed) {
+    fb('rushFB', 'All targets hit! Challenge complete.', 'ok');
+    setTimeout(() => done(1), 800);
+    return;
+  }
+  setTimeout(nextCell, 200);
+}
+
+// ── GAME 2: WORD DECODER ─────────────────
+let scr = {};
+
+function startScramble() {
+  scr = { idx:0, sel:[] };
+  drawScr();
+}
+
+function drawScr(msg, mt) {
+  const w = WORDS[scr.idx];
+  let inner = '';
+  if (w.t === 's') {
+    const slots = w.word.split('').map((_,i) => {
+      const si = scr.sel[i];
+      return `<div class="aslot">${si!==undefined ? w.sc[si] : ''}</div>`;
+    }).join('');
+    const tiles = w.sc.map((l,i) =>
+      `<div class="tile ${scr.sel.includes(i)?'used':''}" onclick="pickL(${i})">${l}</div>`
+    ).join('');
+    inner = `
+      <p class="lbl" style="margin-bottom:4px;">Unscramble the word</p>
+      <p style="color:var(--dim);font-size:.88rem;margin-bottom:6px;">Hint: ${w.hint}</p>
+      <div class="arow">${slots}</div>
+      <div class="tiles">${tiles}</div>
+      <div style="text-align:center;"><button class="btn bd bsm" onclick="clrW()">Clear</button></div>`;
+  } else {
+    const key = Array.from({length:26},(_,i)=>{
+      const L=String.fromCharCode(65+i);
+      return `<div class="ck"><b>${L}</b>${i+1}</div>`;
+    }).join('');
+    inner = `
+      <p class="lbl" style="margin-bottom:4px;">Break the cipher</p>
+      <p style="color:var(--dim);font-size:.88rem;margin-bottom:10px;">Each number is a letter — A=1, B=2 ... Z=26. Use the key below.</p>
+      <div class="ckey">${key}</div>
+      <div class="coded">${w.coded.join(' · ')}</div>
+      <p style="color:var(--dim);font-size:.8rem;text-align:center;margin:8px 0 12px;">Hint: ${w.hint}</p>
+      <input class="cin" id="cin" type="text" maxlength="${w.word.length}"
+        placeholder="Type your answer..." autocomplete="off" autocorrect="off" spellcheck="false"
+        oninput="chkCipher()"/>`;
+  }
+  app().innerHTML = `
+    ${prog(2)}
+    <div style="margin-bottom:16px;">
+      <p class="lbl" style="margin-bottom:5px;">Challenge 2 — Word Decoder</p>
+      <p class="tlg">${w.t==='s' ? 'Unscramble It' : 'Break the Code'}</p>
+    </div>
+    <div style="text-align:right;margin-bottom:10px;">
+      <span style="font-family:'Exo 2',sans-serif;font-weight:700;color:var(--dim);font-size:.85rem;">${scr.idx+1} / ${WORDS.length}</span>
+    </div>
+    <div class="card">${inner}</div>
+    <div id="scrFB" class="fb ${mt||''}">${msg||''}</div>`;
+  if (w.t==='c') { const i=$('cin'); if(i) setTimeout(()=>i.focus(),80); }
+}
+
+function pickL(i) {
+  if (scr.sel.includes(i)) return;
+  scr.sel.push(i);
+  const w = WORDS[scr.idx];
+  if (scr.sel.length === w.word.length) {
+    const att = scr.sel.map(j=>w.sc[j]).join('');
+    if (att === w.word) { drawScr(w.word+' — Correct!','ok'); setTimeout(nextWord, 900); }
+    else { drawScr('Not quite — try again!','bad'); setTimeout(()=>{scr.sel=[];drawScr();},800); }
+    return;
+  }
+  drawScr();
+}
+
+function clrW() { scr.sel=[]; drawScr(); }
+
+function chkCipher() {
+  const i=$('cin'); if(!i) return;
+  const w=WORDS[scr.idx], v=i.value.toUpperCase().trim();
+  if (v.length<w.word.length) return;
+  if (v===w.word) { drawScr(w.word+' — Correct!','ok'); setTimeout(nextWord,900); }
+  else { drawScr('Not quite — try again!','bad'); setTimeout(()=>drawScr(),850); }
+}
+
+function nextWord() {
+  scr.idx++;
+  if (scr.idx>=WORDS.length) { done(2); return; }
+  scr.sel=[];
+  drawScr();
+}
+
+// ── GAME 3: CRACK THE SAFE (3 rounds) ────
+let sf = {};
+
+function startSafe() {
+  sf = { round:0, hist:[], cur:[], max:8 };
+  drawSafe();
+}
+
+function drawSafe(msg, mt) {
+  const rd  = CODES[sf.round];
+  const len = rd.code.length;
+  const slots = Array.from({length:len}, (_,i) =>
+    `<div class="gslot">${sf.cur[i]!==undefined ? sf.cur[i] : ''}</div>`
+  ).join('');
+  const hist = sf.hist.map(g => {
+    const cells = g.d.map((d,i) => {
+      const c = g.r[i]===2?'g':g.r[i]===1?'o':'mi';
+      return `<div class="hdig ${c}">${d}</div>`;
+    }).join('');
+    return `<div class="hrow">${cells}</div>`;
+  }).join('');
+  const npad = [1,2,3,4,5,6,7,8,9,0].map(n=>
+    `<button class="nb" onclick="sfTap(${n})">${n}</button>`).join('');
+  const vdots = [0,1,2].map(i =>
+    `<div style="width:8px;height:8px;border-radius:50%;background:${i<sf.round?'var(--c)':i===sf.round?'var(--y)':'var(--border)'};"></div>`
+  ).join('');
+  app().innerHTML = `
+    ${prog(3)}
+    <div style="margin-bottom:14px;">
+      <p class="lbl" style="margin-bottom:5px;">Challenge 3 — Safe Cracker</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <p class="tlg">Vault ${sf.round+1} of 3</p>
+        <div style="display:flex;gap:6px;align-items:center;">${vdots}</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px;">
+      <p class="lbl" style="margin-bottom:8px;">Clues</p>
+      <p style="font-size:.9rem;margin-bottom:5px;">${rd.c1}</p>
+      <p style="font-size:.88rem;color:var(--c);margin-bottom:8px;">${rd.c2}</p>
+      <p style="font-size:.75rem;color:var(--dim);">Green = right digit, right spot &nbsp;·&nbsp; Orange = right digit, wrong spot</p>
+    </div>
+    <div class="card">
+      <p class="lbl" style="margin-bottom:10px;">${len}-digit code &nbsp;·&nbsp; ${sf.max-sf.hist.length} tries left</p>
+      <div class="cguess">${slots}</div>
+      ${hist}
+      <div class="npad">${npad}</div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn bd bsm" style="flex:1;" onclick="sfClr()">Clear</button>
+        <button class="btn bp bsm" style="flex:1;" onclick="sfSub()">Submit</button>
+      </div>
+    </div>
+    <div id="sfFB" class="fb ${mt||''}">${msg||''}</div>`;
+}
+
+function sfTap(n) {
+  if (sf.cur.length >= CODES[sf.round].code.length) return;
+  sf.cur.push(n); drawSafe();
+}
+function sfClr() { sf.cur=[]; drawSafe(); }
+
+function sfSub() {
+  const rd=CODES[sf.round], len=rd.code.length;
+  if (sf.cur.length<len) { fb('sfFB',`Enter all ${len} digits first`,'bad'); return; }
+  const g=[...sf.cur], code=rd.code, r=Array(len).fill(0);
+  const cu=Array(len).fill(false), gu=Array(len).fill(false);
+  for(let i=0;i<len;i++) if(g[i]===code[i]){r[i]=2;cu[i]=gu[i]=true;}
+  for(let i=0;i<len;i++){
+    if(gu[i]) continue;
+    for(let j=0;j<len;j++){if(cu[j])continue;if(g[i]===code[j]){r[i]=1;cu[j]=gu[i]=true;break;}}
+  }
+  sf.hist.push({d:g,r}); sf.cur=[];
+  if (r.every(x=>x===2)) {
+    if (sf.round>=2) {
+      drawSafe('All 3 vaults cracked! Challenge complete.','ok');
+      setTimeout(()=>done(3),1000);
+    } else {
+      drawSafe(`Vault ${sf.round+1} open! Loading next vault...`,'ok');
+      setTimeout(()=>{ sf.round++; sf.hist=[]; sf.cur=[]; drawSafe(); }, 1400);
+    }
+    return;
+  }
+  if (sf.hist.length>=sf.max) {
+    drawSafe(`Code was ${rd.code.join('')} — resetting this vault...`,'bad');
+    setTimeout(()=>{ sf.hist=[]; sf.cur=[]; drawSafe(); },2000);
+    return;
+  }
+  drawSafe();
+}
+
+// ── GAME 4: TRIVIA ───────────────────────
+let trv = {};
+
+function startTrivia() { trv={idx:0,lk:false}; drawTrivia(); }
+
+function drawTrivia() {
+  const q = TRIVIA[trv.idx];
+  app().innerHTML = `
+    ${prog(4)}
+    <div style="margin-bottom:16px;">
+      <p class="lbl" style="margin-bottom:5px;">Challenge 4 — Trivia</p>
+      <p class="tlg">Question ${trv.idx+1} / ${TRIVIA.length}</p>
+    </div>
+    <div class="card">
+      <p style="font-size:1.02rem;font-weight:700;line-height:1.6;">${q.q}</p>
+      <div class="topts">
+        ${q.opts.map((o,i)=>`<button class="topt" id="to${i}" onclick="ansTrivia(${i})">${o}</button>`).join('')}
+      </div>
+    </div>
+    <div id="trvFB" class="fb"></div>`;
+}
+
+function ansTrivia(i) {
+  if(trv.lk) return; trv.lk=true;
+  const q=TRIVIA[trv.idx];
+  document.querySelectorAll('.topt').forEach(e=>e.style.pointerEvents='none');
+  $(`to${i}`).classList.add(i===q.ans?'ok':'bad');
+  if(i!==q.ans) $(`to${q.ans}`).classList.add('ok');
+  fb('trvFB', i===q.ans ? 'Correct!' : 'The answer was: '+q.opts[q.ans], i===q.ans?'ok':'bad');
+  setTimeout(()=>{trv.idx++;trv.lk=false;if(trv.idx>=TRIVIA.length)done(4);else drawTrivia();},1400);
+}
+
+// ── GAME 5: MAZE ─────────────────────────
+let mz = {};
+
+function startMaze() {
+  mz = { r:0, c:0, visited:new Set(['0,0']) };
+  drawMaze();
+  document.addEventListener('keydown', mzKey);
+}
+
+function drawMaze() {
+  const cs = Math.min(34, Math.floor((Math.min(window.innerWidth, 540) - 40) / 9));
+  const rows = MAZE.map((row,r) =>
+    '<div class="mrow">' +
+    row.map((cell,c)=>{
+      const isP=r===mz.r&&c===mz.c, isE=cell===3, isW=cell===1;
+      const vis=mz.visited.has(`${r},${c}`)&&!isP;
+      const cl=isP?'pl':isE?'e':isW?'w':vis?'v':'p';
+      const ic=isP?'▶':isE?'★':'';
+      return `<div class="mc ${cl}" style="width:${cs}px;height:${cs}px;">${ic}</div>`;
+    }).join('') + '</div>'
+  ).join('');
+  app().innerHTML = `
+    ${prog(5)}
+    <div style="margin-bottom:14px;">
+      <p class="lbl" style="margin-bottom:5px;">Challenge 5 — Navigation</p>
+      <p class="tlg">Find the Party Room</p>
+    </div>
+    <div style="display:flex;gap:18px;color:var(--dim);font-size:.78rem;margin-bottom:10px;">
+      <span><span style="color:var(--y)">▶</span> You</span>
+      <span><span style="color:var(--c)">★</span> Party Room</span>
+      <span><span style="background:#380010;border-radius:3px;padding:0 4px">■</span> Wall</span>
+    </div>
+    <div>${rows}</div>
+    <div class="dpad">
+      <button class="db" style="grid-area:u" onclick="mzMove(-1,0)">▲</button>
+      <button class="db" style="grid-area:l" onclick="mzMove(0,-1)">◀</button>
+      <button class="db" style="grid-area:d" onclick="mzMove(1,0)">▼</button>
+      <button class="db" style="grid-area:r" onclick="mzMove(0,1)">▶</button>
+    </div>
+    <div id="mzFB" class="fb" style="margin-top:12px;"></div>`;
+}
+
+function mzMove(dr,dc) {
+  const nr=mz.r+dr, nc=mz.c+dc;
+  if(nr<0||nr>=MAZE.length||nc<0||nc>=MAZE[0].length) return;
+  if(MAZE[nr][nc]===1){fb('mzFB','Wall — try another direction','bad');return;}
+  mz.r=nr; mz.c=nc;
+  mz.visited.add(`${nr},${nc}`);
+  if(MAZE[nr][nc]===3){drawMaze();document.removeEventListener('keydown',mzKey);setTimeout(()=>done(5),600);return;}
+  drawMaze();
+}
+
+function mzKey(e) {
+  const m={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
+  if(m[e.key]){e.preventDefault();mzMove(...m[e.key]);}
+}
+
+// ── FLOW ─────────────────────────────────
+function go(n) {
+  if(n===1) startRush();
+  else if(n===2) startScramble();
+  else if(n===3) startSafe();
+  else if(n===4) startTrivia();
+  else if(n===5) startMaze();
+  else showInvite();
+}
+
+function done(n) {
+  S.done++;
+  document.removeEventListener('keydown', mzKey);
+  const last = n===5;
+  app().innerHTML = `
+    <div style="padding:52px 16px;text-align:center;">
+      <p class="lbl" style="color:var(--c);margin-bottom:14px;">Challenge ${n} Complete</p>
+      <div class="tx" style="margin-bottom:20px;">${last?'ALL DONE':'NAILED IT'}</div>
+      ${prog(S.done)}
+      <p style="color:var(--dim);margin:18px 0 30px;font-size:.93rem;">
+        ${last ? 'All 5 challenges cleared. Time to unlock the invitation.' : `${5-S.done} challenge${5-S.done!==1?'s':''} remaining.`}
+      </p>
+      <button class="btn bp" onclick="go(${n+1})" style="font-size:1.05rem;padding:15px 48px;letter-spacing:1px;">
+        ${last ? 'OPEN INVITATION' : 'NEXT CHALLENGE'}
+      </button>
+    </div>`;
+}
+
+// ── INVITATION ───────────────────────────
+function showInvite() {
+  confetti();
+  app().innerHTML = `
+    <div style="text-align:center;padding:18px 0 22px;">
+      <p class="lbl" style="color:var(--c);margin-bottom:10px;">All challenges complete</p>
+      <div class="tx">INVITATION<br>UNLOCKED</div>
+    </div>
+    <div class="icard">
+      <p class="lbl" style="color:var(--y);letter-spacing:3px;margin-bottom:12px;">You are invited</p>
+      <p style="font-family:'Exo 2',sans-serif;font-weight:900;font-size:2rem;line-height:1.05;margin-bottom:4px;">ALEX'S</p>
+      <p style="font-family:'Exo 2',sans-serif;font-weight:900;font-size:1.35rem;color:var(--c);margin-bottom:22px;">11TH BIRTHDAY PARTY</p>
+      <div class="irow">
+        <div>
+          <div class="ilbl">Where</div>
+          <div class="ival">Hijinx Hotel <small>Westfield Chermside, Brisbane QLD</small></div>
+        </div>
+      </div>
+      <div class="irow">
+        <div>
+          <div class="ilbl">When</div>
+          <div class="ival">Saturday 18th July 2026</div>
+        </div>
+      </div>
+      <div class="irow">
+        <div>
+          <div class="ilbl">Time</div>
+          <div class="ival">10:30am <small>Please arrive by 10:15am</small></div>
+        </div>
+      </div>
+      <div class="irow">
+        <div>
+          <div class="ilbl">Pickup</div>
+          <div class="ival">12:15pm</div>
+        </div>
+      </div>
+      <div class="irow">
+        <div>
+          <div class="ilbl">What to Bring</div>
+          <div class="ival">Just yourself and your best energy!</div>
+        </div>
+      </div>
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,229,0,.18);">
+        <p style="color:var(--dim);font-size:.86rem;">See you there!</p>
+        <p style="font-family:'Exo 2',sans-serif;font-weight:900;font-size:1.25rem;color:var(--y);margin-top:6px;">— ALEX</p>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:16px;">
+      <button class="btn bd" onclick="location.reload()" style="font-size:.88rem;padding:11px 28px;">Play Again</button>
+    </div>`;
+}
+
+// ── CONFETTI ─────────────────────────────
+function confetti() {
+  const cv=$('cv'),ctx=cv.getContext('2d');
+  cv.width=window.innerWidth; cv.height=window.innerHeight;
+  const cols=['#FFE500','#00E5B0','#ff3355','#9944ff','#4488ff','#ff8844'];
+  const ps=Array.from({length:130},()=>({
+    x:Math.random()*cv.width, y:Math.random()*-cv.height,
+    w:Math.random()*13+5, h:Math.random()*7+3,
+    c:cols[Math.floor(Math.random()*cols.length)],
+    s:Math.random()*3+1.5, a:Math.random()*360, sp:Math.random()*8-4,
+  }));
+  let f=0;
+  (function tick(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ps.forEach(p=>{
+      p.y+=p.s; p.a+=p.sp;
+      if(p.y>cv.height) p.y=-10;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a*Math.PI/180);
+      ctx.fillStyle=p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+    });
+    if(++f<380) requestAnimationFrame(tick);
+    else ctx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+
+// ── BOOT ─────────────────────────────────
+showIntro();
+</script>
+</body>
+</html>
