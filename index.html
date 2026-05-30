@@ -126,17 +126,8 @@
     .topt.ok  { background: rgba(34,170,85,.22); border-color: #22aa55; color: #55ffaa; }
     .topt.bad { background: rgba(255,51,85,.18); border-color: var(--red); color: #ff8899; }
 
-    /* ── MAZE ── */
-    .mrow { display: flex; gap: 3px; justify-content: center; margin-bottom: 3px; }
-    .mc { border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: .9rem; font-weight: 700; }
-    .mc.w  { background: #380010; border: 1px solid #580018; }
-    .mc.p  { background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.05); }
-    .mc.v  { background: rgba(0,229,176,.06); border: 1px solid rgba(0,229,176,.1); }
-    .mc.pl { background: var(--y); border: 1px solid var(--y); color: #07001a; font-size: 1rem; }
-    .mc.e  { background: rgba(0,229,176,.18); border: 1.5px solid var(--c); color: var(--c); }
-    .dpad { display: grid; grid-template-areas: ". u ." "l d r"; grid-template-columns: 58px 58px 58px; grid-template-rows: 58px 58px; gap: 8px; justify-content: center; margin-top: 16px; }
-    .db { width: 58px; height: 58px; background: rgba(0,229,176,.1); border: 1.5px solid rgba(0,229,176,.28); border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.3rem; color: var(--c); font-weight: 900; transition: background .1s; }
-    .db:active { background: rgba(0,229,176,.3); }
+    /* ── CAKE BUILDER ── */
+    #bcv { background: radial-gradient(ellipse at 50% 65%, rgba(0,229,176,.06), transparent 70%); border-radius: 12px; }
 
     /* ── INVITE ── */
     .icard { background: linear-gradient(155deg,#0e003a,#001a42,#0e003a); border: 2px solid var(--y); border-radius: 20px; padding: 30px 22px; text-align: center; position: relative; overflow: hidden; }
@@ -190,18 +181,7 @@ const TRIVIA = [
   { q:'In which Brisbane suburb is Hijinx Hotel?',                opts:['Southbank','City','Chermside','Valley'], ans:2 },
 ];
 
-// 9×9 maze: 0=path 1=wall 2=start 3=end
-const MAZE = [
-  [2,0,0,0,1,0,0,0,0],
-  [1,1,1,0,1,0,1,1,0],
-  [0,0,1,0,0,0,1,0,0],
-  [0,1,1,1,1,0,1,0,1],
-  [0,1,0,0,0,0,1,0,0],
-  [0,1,0,1,1,1,1,0,0],
-  [0,0,0,0,1,0,0,0,0],
-  [1,1,1,0,1,0,1,1,1],
-  [0,0,0,0,0,0,0,0,3],
-];
+// Game 5 (3D Tower Stack) keeps all its state + colours inside startStack().
 
 // Safe codes from Alex's birthday 22/07/2015
 const CODES = [
@@ -482,67 +462,181 @@ function ansTrivia(i) {
   if(trv.lk) return; trv.lk=true;
   const q=TRIVIA[trv.idx];
   document.querySelectorAll('.topt').forEach(e=>e.style.pointerEvents='none');
-  $(`to${i}`).classList.add(i===q.ans?'ok':'bad');
-  if(i!==q.ans) $(`to${q.ans}`).classList.add('ok');
-  fb('trvFB', i===q.ans ? 'Correct!' : 'The answer was: '+q.opts[q.ans], i===q.ans?'ok':'bad');
-  setTimeout(()=>{trv.idx++;trv.lk=false;if(trv.idx>=TRIVIA.length)done(4);else drawTrivia();},1400);
+  if(i===q.ans) {
+    $(`to${i}`).classList.add('ok');
+    fb('trvFB','Correct!','ok');
+    setTimeout(()=>{trv.idx++;trv.lk=false;if(trv.idx>=TRIVIA.length)done(4);else drawTrivia();},1100);
+  } else {
+    // Wrong: flash red, keep the question, let them try again (no advancing, no reveal).
+    $(`to${i}`).classList.add('bad');
+    fb('trvFB','Not quite — try again','bad');
+    setTimeout(()=>{
+      $(`to${i}`).classList.remove('bad');
+      document.querySelectorAll('.topt').forEach(e=>e.style.pointerEvents='');
+      fb('trvFB','','');
+      trv.lk=false;
+    },900);
+  }
 }
 
-// ── GAME 5: MAZE ─────────────────────────
-let mz = {};
+// ── GAME 5: 3D TOWER STACK (isometric) ──
+// A block slides back and forth; tap to drop it. Overhang gets sliced off.
+// Line them up and stack to the target height. One-tap, can't truly lose.
+let tw = {};
+const TW_MIN = 0.6; // smallest a block can shrink to (keeps it winnable)
 
-function startMaze() {
-  mz = { r:0, c:0, visited:new Set(['0,0']) };
-  drawMaze();
-  document.addEventListener('keydown', mzKey);
+function twColor(level) {
+  const h = (168 + level*26) % 360;
+  return { t:`hsl(${h},70%,62%)`, l:`hsl(${h},65%,38%)`, r:`hsl(${h},66%,49%)` };
 }
 
-function drawMaze() {
-  const cs = Math.min(34, Math.floor((Math.min(window.innerWidth, 540) - 40) / 9));
-  const rows = MAZE.map((row,r) =>
-    '<div class="mrow">' +
-    row.map((cell,c)=>{
-      const isP=r===mz.r&&c===mz.c, isE=cell===3, isW=cell===1;
-      const vis=mz.visited.has(`${r},${c}`)&&!isP;
-      const cl=isP?'pl':isE?'e':isW?'w':vis?'v':'p';
-      const ic=isP?'▶':isE?'★':'';
-      return `<div class="mc ${cl}" style="width:${cs}px;height:${cs}px;">${ic}</div>`;
-    }).join('') + '</div>'
-  ).join('');
+function startStack() {
+  tw = {
+    blocks: [{ x0:-1.5, x1:1.5, z0:-1.5, z1:1.5, color:twColor(0) }],
+    target: 8, axis:'x', t:-2.2, dir:1, range:2.2, speed:0.075, bh:26,
+    cam:0, camTarget:0, falls:[], flash:0, running:true, done:false, raf:0,
+  };
+  drawStackScreen();
+  tw.raf = requestAnimationFrame(stackTick);
+}
+
+function drawStackScreen() {
   app().innerHTML = `
     ${prog(5)}
-    <div style="margin-bottom:14px;">
-      <p class="lbl" style="margin-bottom:5px;">Challenge 5 — Navigation</p>
-      <p class="tlg">Find the Party Room</p>
+    <div style="margin-bottom:12px;">
+      <p class="lbl" style="margin-bottom:5px;">Challenge 5 — Tower Stack</p>
+      <p class="tlg">Stack to the Top</p>
     </div>
-    <div style="display:flex;gap:18px;color:var(--dim);font-size:.78rem;margin-bottom:10px;">
-      <span><span style="color:var(--y)">▶</span> You</span>
-      <span><span style="color:var(--c)">★</span> Party Room</span>
-      <span><span style="background:#380010;border-radius:3px;padding:0 4px">■</span> Wall</span>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span class="lbl">Tap to drop — line up each block</span>
+      <span style="font-family:'Exo 2',sans-serif;font-weight:900;color:var(--y);font-size:1.3rem;" id="stackCt">0 / ${tw.target}</span>
     </div>
-    <div>${rows}</div>
-    <div class="dpad">
-      <button class="db" style="grid-area:u" onclick="mzMove(-1,0)">▲</button>
-      <button class="db" style="grid-area:l" onclick="mzMove(0,-1)">◀</button>
-      <button class="db" style="grid-area:d" onclick="mzMove(1,0)">▼</button>
-      <button class="db" style="grid-area:r" onclick="mzMove(0,1)">▶</button>
+    <div class="card" style="padding:6px;">
+      <canvas id="bcv" style="width:100%;height:320px;display:block;touch-action:manipulation;cursor:pointer;"></canvas>
     </div>
-    <div id="mzFB" class="fb" style="margin-top:12px;"></div>`;
+    <div style="text-align:center;margin-top:10px;">
+      <button class="btn bp" style="padding:14px 64px;letter-spacing:1px;" onclick="stackDrop()">DROP</button>
+    </div>
+    <div id="stackFB" class="fb" style="margin-top:10px;"></div>`;
+  $('bcv').addEventListener('click', stackDrop);
 }
 
-function mzMove(dr,dc) {
-  const nr=mz.r+dr, nc=mz.c+dc;
-  if(nr<0||nr>=MAZE.length||nc<0||nc>=MAZE[0].length) return;
-  if(MAZE[nr][nc]===1){fb('mzFB','Wall — try another direction','bad');return;}
-  mz.r=nr; mz.c=nc;
-  mz.visited.add(`${nr},${nc}`);
-  if(MAZE[nr][nc]===3){drawMaze();document.removeEventListener('keydown',mzKey);setTimeout(()=>done(5),600);return;}
-  drawMaze();
+// iso projection (wx, wy = height level, wz) → screen [x,y]
+function P3(wx, wy, wz, p) {
+  return [ p.ox + (wx-wz)*p.hw, p.oy + (wx+wz)*p.hh - wy*p.bh + p.cam ];
+}
+function pathPts(ctx, pts) {
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i=1;i<pts.length;i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+}
+// draw a cuboid: footprint [x0,x1]×[z0,z1], top surface at height yTop, 1 unit tall
+function drawBox(ctx, b, yTop, col, p) {
+  const A=P3(b.x0,yTop,b.z0,p), B=P3(b.x1,yTop,b.z0,p),
+        C=P3(b.x1,yTop,b.z1,p), D=P3(b.x0,yTop,b.z1,p); // C = frontmost corner
+  const h=p.bh, Cd=[C[0],C[1]+h], Bd=[B[0],B[1]+h], Dd=[D[0],D[1]+h];
+  ctx.fillStyle=col.r; pathPts(ctx,[B,C,Cd,Bd]); ctx.fill(); ctx.stroke(); // right face
+  ctx.fillStyle=col.l; pathPts(ctx,[D,C,Cd,Dd]); ctx.fill(); ctx.stroke(); // left face
+  ctx.fillStyle=col.t; pathPts(ctx,[A,B,C,D]);   ctx.fill(); ctx.stroke(); // top
 }
 
-function mzKey(e) {
-  const m={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
-  if(m[e.key]){e.preventDefault();mzMove(...m[e.key]);}
+function renderStack() {
+  const cv=$('bcv'); if(!cv) return;
+  const ctx=cv.getContext('2d');
+  const dpr=window.devicePixelRatio||1;
+  const cssW=cv.clientWidth||460, cssH=cv.clientHeight||320;
+  if (cv.width!==Math.round(cssW*dpr)||cv.height!==Math.round(cssH*dpr)) {
+    cv.width=Math.round(cssW*dpr); cv.height=Math.round(cssH*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,cssW,cssH);
+  ctx.lineWidth=1; ctx.strokeStyle='rgba(0,0,0,0.22)';
+  const p={ ox:cssW/2, oy:cssH-58, hw:30, hh:15, bh:tw.bh, cam:tw.cam };
+
+  for (let i=0;i<tw.blocks.length;i++) drawBox(ctx, tw.blocks[i], i+1, tw.blocks[i].color, p);
+
+  tw.falls.forEach(f=>{
+    ctx.globalAlpha=Math.max(0,f.alpha);
+    drawBox(ctx, f, f.yTop, f.col, {...p, oy:p.oy+f.yOff});
+    ctx.globalAlpha=1;
+  });
+
+  if (tw.running && !tw.done) {
+    const top=tw.blocks[tw.blocks.length-1], lvl=tw.blocks.length;
+    let s;
+    if (tw.axis==='x') { const w=top.x1-top.x0, c=(top.x0+top.x1)/2+tw.t; s={x0:c-w/2,x1:c+w/2,z0:top.z0,z1:top.z1}; }
+    else               { const d=top.z1-top.z0, c=(top.z0+top.z1)/2+tw.t; s={x0:top.x0,x1:top.x1,z0:c-d/2,z1:c+d/2}; }
+    drawBox(ctx, s, lvl+1, twColor(lvl), p);
+  }
+
+  if (tw.flash>0) {
+    ctx.globalAlpha=tw.flash; ctx.fillStyle='#00E5B0';
+    ctx.font='800 22px "Exo 2",sans-serif'; ctx.textAlign='center';
+    ctx.fillText('PERFECT!', cssW/2, 38); ctx.globalAlpha=1;
+  }
+}
+
+function stackTick() {
+  if (!tw.running) return;
+  tw.t += tw.dir*tw.speed;
+  if (tw.t>tw.range)  { tw.t=tw.range;  tw.dir=-1; }
+  if (tw.t<-tw.range) { tw.t=-tw.range; tw.dir=1; }
+  tw.cam += (tw.camTarget - tw.cam)*0.15;
+  tw.falls.forEach(f=>{ f.vy+=1.4; f.yOff+=f.vy; f.alpha-=0.022; });
+  tw.falls = tw.falls.filter(f=>f.alpha>0);
+  if (tw.flash>0) tw.flash-=0.035;
+  renderStack();
+  tw.raf = requestAnimationFrame(stackTick);
+}
+
+function addFall(x0,x1,z0,z1,col,yTop) {
+  if (x1-x0<0.05 || z1-z0<0.05) return;
+  tw.falls.push({ x0,x1,z0,z1,col,yTop, yOff:0, vy:0, alpha:1 });
+}
+
+function stackDrop() {
+  if (!tw.running || tw.done) return;
+  const top=tw.blocks[tw.blocks.length-1], lvl=tw.blocks.length;
+  const perfect=Math.abs(tw.t)<0.12;
+  let nb;
+  if (tw.axis==='x') {
+    const w=top.x1-top.x0, sc=(top.x0+top.x1)/2+tw.t;
+    const sx0=sc-w/2, sx1=sc+w/2;
+    const o0=Math.max(sx0,top.x0), o1=Math.min(sx1,top.x1), ow=o1-o0;
+    let cen,nw;
+    if (perfect)        { nw=w;     cen=(top.x0+top.x1)/2; }
+    else if (ow<TW_MIN) { nw=TW_MIN; cen=Math.min(Math.max(sc,top.x0+TW_MIN/2),top.x1-TW_MIN/2); }
+    else { nw=ow; cen=(o0+o1)/2;
+      if (sx0<o0) addFall(sx0,o0,top.z0,top.z1,twColor(lvl),lvl+1);
+      if (sx1>o1) addFall(o1,sx1,top.z0,top.z1,twColor(lvl),lvl+1); }
+    nb={ x0:cen-nw/2, x1:cen+nw/2, z0:top.z0, z1:top.z1, color:twColor(lvl) };
+  } else {
+    const d=top.z1-top.z0, sc=(top.z0+top.z1)/2+tw.t;
+    const sz0=sc-d/2, sz1=sc+d/2;
+    const o0=Math.max(sz0,top.z0), o1=Math.min(sz1,top.z1), ow=o1-o0;
+    let cen,nw;
+    if (perfect)        { nw=d;     cen=(top.z0+top.z1)/2; }
+    else if (ow<TW_MIN) { nw=TW_MIN; cen=Math.min(Math.max(sc,top.z0+TW_MIN/2),top.z1-TW_MIN/2); }
+    else { nw=ow; cen=(o0+o1)/2;
+      if (sz0<o0) addFall(top.x0,top.x1,sz0,o0,twColor(lvl),lvl+1);
+      if (sz1>o1) addFall(top.x0,top.x1,o1,sz1,twColor(lvl),lvl+1); }
+    nb={ x0:top.x0, x1:top.x1, z0:cen-nw/2, z1:cen+nw/2, color:twColor(lvl) };
+  }
+  tw.blocks.push(nb);
+  if (perfect) tw.flash=1;
+  tw.camTarget = Math.max(0,(tw.blocks.length-4))*tw.bh;
+  tw.axis = tw.axis==='x'?'z':'x';
+  tw.t=-tw.range; tw.dir=1;
+  tw.speed=Math.min(0.145, tw.speed+0.005);
+  const ct=$('stackCt'); if(ct) ct.textContent=`${tw.blocks.length-1} / ${tw.target}`;
+  if (tw.blocks.length-1 >= tw.target) stackWin();
+}
+
+function stackWin() {
+  tw.done=true; tw.running=false; cancelAnimationFrame(tw.raf);
+  renderStack();
+  fb('stackFB','Tower complete — you reached the top!','ok');
+  setTimeout(()=>done(5), 950);
 }
 
 // ── FLOW ─────────────────────────────────
@@ -551,13 +645,12 @@ function go(n) {
   else if(n===2) startScramble();
   else if(n===3) startSafe();
   else if(n===4) startTrivia();
-  else if(n===5) startMaze();
+  else if(n===5) startStack();
   else showInvite();
 }
 
 function done(n) {
   S.done++;
-  document.removeEventListener('keydown', mzKey);
   const last = n===5;
   app().innerHTML = `
     <div style="padding:52px 16px;text-align:center;">
